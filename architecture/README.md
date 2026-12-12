@@ -2,31 +2,54 @@
 
 ## Overview
 
-The Threat Intelligence & Phishing Detection Lab is a cybersecurity portfolio project designed to simulate Security Operations Center (SOC) workflows involving suspicious domains, phishing indicators, threat intelligence enrichment, and detection engineering.
-
-This project builds upon an existing Wazuh SOC Home Lab and reuses its security monitoring infrastructure.
+The Threat Intelligence & Phishing Detection Lab is a SOC portfolio project
+covering phishing triage, threat intelligence enrichment, detection engineering,
+and incident investigation. It builds on my Wazuh SOC Home Lab. For this project,
+I rebuilt the Wazuh server and enrolled a Windows 11 endpoint in VirtualBox.
 
 ## Lab Components
 
 | Component | Purpose |
-|---|---|
-| Windows 11 Host | Development environment using VS Code, Git, and Python |
-| Oracle VirtualBox | Virtualization platform |
-| Ubuntu 24.04 VM (SOC-WAZUH-01) | Hosts the Wazuh SIEM |
-| Windows 11 VM (SOC-WIN11-01) | Generates simulated security events |
-| Wazuh Agent | Collects endpoint security telemetry |
-| Python | Supports threat intelligence enrichment and automation |
-| Threat Intelligence Sources | Provide contextual information about suspicious indicators |
-| GitHub | Stores project documentation, scripts, detections, and investigation reports |
+| --- | --- |
+| Windows 11 host | Runs VirtualBox and provides browser access to the Wazuh dashboard |
+| Oracle VirtualBox | Runs the Ubuntu and Windows lab VMs |
+| Ubuntu Server 24.04 LTS VM (`SOC-WAZUH-01`) | Runs the Wazuh 4.14.11 manager, indexer, and dashboard |
+| Windows 11 VM (`SOC-WIN11-01`) | Generates Windows Security events and runs the Python email parser |
+| Wazuh agent | Forwards Windows Security events and the lab's JSON log to the manager |
+| Python 3.13 | Extracts domains from saved email samples and prints JSON observations |
+| VirusTotal and Microsoft Threat Intelligence | Provide vendor classifications and historical campaign context for manual enrichment |
+| GitHub | Stores the documentation, detection rule, watchlist, test samples, and investigation evidence |
 
-## Planned Workflow
+## Lab Network
 
-1. Generate safe, simulated DNS and URL events.
-2. Collect relevant security events using the Wazuh agent.
-3. Analyze events using Wazuh detection rules.
-4. Investigate suspicious indicators using threat intelligence sources.
-5. Enrich findings with reputation and contextual information.
-6. Document detection results and investigation conclusions.
+Both VMs use NAT for internet access and share a VirtualBox host-only network
+for lab traffic. The host-only subnet is `192.168.56.0/24`.
+`SOC-WAZUH-01` uses the static address `192.168.56.10`, and `SOC-WIN11-01`
+receives its host-only address through DHCP.
+
+```mermaid
+flowchart TB
+    endpoint["SOC-WIN11-01"]
+    agent["Windows Wazuh agent"]
+    manager["SOC-WAZUH-01 at 192.168.56.10"]
+    host["Windows host browser"]
+
+    endpoint -->|"Windows Security and JSON logs"| agent
+    agent -->|"TCP 1514 for events and TCP 1515 for enrollment"| manager
+    host -->|"HTTPS 443 for dashboard access"| manager
+```
+
+## Validated Workflow
+
+1. Verified Windows Security event collection with a failed-logon event (`4625`).
+2. Compared sender, reply-to, and link domains in a synthetic email, then manually
+   enriched a separate, publicly documented phishing indicator.
+3. Added the documented domain to a Wazuh CDB watchlist. Tested custom rule
+   `100210` with matching and nonmatching JSON events.
+4. Ran the Python parser on a synthetic email and appended its JSON output to
+   the monitored log on `SOC-WIN11-01`.
+5. Confirmed that the Windows agent forwarded the event and that the matching
+   domain generated an alert in Wazuh Threat Hunting.
 
 ## Design Principles
 
@@ -39,65 +62,11 @@ This project builds upon an existing Wazuh SOC Home Lab and reuses its security 
 
 ## Implementation Status
 
-**Status:** Architecture planning and repository initialization.
+**Implemented and validated in the lab.** The Windows agent forwarded both
+native Windows Security events and synthetic JSON observations. I verified
+the watchlist rule with a positive and negative test in `wazuh-logtest` and
+confirmed a parser-generated alert in Threat Hunting.
 
-The architecture is proposed and has not yet been fully validated or implemented.
-
-## Production Deployment and Shared Responsibilities
-
-In a production Security Operations Center (SOC), effective threat detection requires coordination between internal IT teams, Managed Service Providers (MSPs), and Managed Security Service Providers (MSSPs).
-
-### Centralized Endpoint Configuration
-
-Sysmon can be deployed and managed across Windows endpoints using centralized management platforms such as Group Policy, Microsoft Intune, or Microsoft Configuration Manager.
-
-These tools can distribute standardized Sysmon configurations and updates without requiring administrators to configure each endpoint manually.
-
-### Centralized Security Monitoring
-
-Wazuh agents collect endpoint telemetry and forward relevant events to the Wazuh manager.
-
-Wazuh's centralized agent configuration allows administrators to manage log collection settings across groups of endpoints.
-
-Detection rules are configured on the Wazuh manager and evaluated against collected security events.
-
-### Shared Responsibilities
-
-Responsibilities vary depending on the organization's service agreements and operating model.
-
-| Responsibility | Typical Owner |
-|---|---|
-| Approve production changes | Authorized internal IT or business owner |
-| Deploy and maintain Sysmon | Internal IT / MSP |
-| Configure Wazuh agent log collection | Internal IT / MSP / MSSP |
-| Develop and tune SIEM detections | MSSP / SOC |
-| Validate end-to-end detection | MSSP / SOC with IT support |
-| Investigate security alerts | SOC / MSSP |
-| Coordinate remediation | Internal IT / MSP / authorized incident responders |
-
-### Telemetry Validation and Troubleshooting
-
-Successful deployment does not automatically guarantee effective monitoring.
-
-When endpoints are missing expected security telemetry, troubleshooting should verify each stage of the collection pipeline:
-
-1. Confirm Sysmon is installed, running, and generating the expected events.
-2. Verify the Wazuh agent is running and configured to collect the appropriate event channels.
-3. Confirm the agent is successfully communicating with the Wazuh manager.
-4. Verify events are received and decoded correctly.
-5. Validate that detection rules generate alerts for appropriate test events.
-
-An event may be successfully collected without generating an alert if no applicable detection rule matches.
-
-### Operational Considerations
-
-Production deployments should include:
-
-- Defined responsibilities and change approval procedures.
-- Standardized endpoint configurations.
-- Telemetry coverage monitoring.
-- Detection testing and false-positive tuning.
-- Documented escalation and incident response procedures.
-- Periodic configuration reviews and validation.
-
-This project demonstrates these concepts in a controlled lab environment. Production deployment considerations are documented for educational purposes and have not been implemented in an organizational environment.
+- [Windows event collection validation](../investigations/01-windows-failed-logon-validation.md)
+- [Phishing IOC investigation](../investigations/02-phishing-ioc-triage.md)
+- [Parser-generated Wazuh alert](../screenshots/07-parser-generated-wazuh-alert.png)
