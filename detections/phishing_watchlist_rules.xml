@@ -1,0 +1,8 @@
+<group name="phishing_lab,">
+  <rule id="100210" level="7">
+    <decoded_as>json</decoded_as>
+    <field name="event_type">^phishing_ioc_observation$</field>
+    <list field="ioc_domain" lookup="match_key">etc/lists/phishing-domains</list>
+    <description>Phishing lab: domain matched the IOC watchlist</description>
+  </rule>
+</group>
