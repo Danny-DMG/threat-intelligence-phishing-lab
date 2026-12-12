@@ -1,0 +1,7 @@
+From: notifications@contoso.example
+Reply-To: helpdesk@account-review.example
+To: analyst@lab.example
+Subject: Synthetic IOC triage sample
+Content-Type: text/plain; charset=utf-8
+
+Lab sample link: hxxps://signin[.]account-review[.]example/session
