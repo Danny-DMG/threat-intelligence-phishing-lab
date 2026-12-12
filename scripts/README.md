@@ -1,48 +1,62 @@
-# Threat Intelligence Enrichment Scripts
+# Threat Intelligence Scripts
 
 ## Overview
 
-This directory will contain Python scripts developed to support threat intelligence enrichment and suspicious indicator investigations.
+[`extract_email_iocs.py`](extract_email_iocs.py) extracts domain indicators from
+saved `.eml` files. It reads the `From` and `Reply-To` headers and links in the
+plain-text body. It then prints one JSON record per unique domain, with a
+`source_fields` value showing where the domain appeared.
 
-The scripts will help automate repetitive tasks commonly performed by Security Operations Center (SOC) analysts.
+The parser uses the Python standard library and was tested on Python 3.13.17
+on `SOC-WIN11-01`.
 
-## Objectives
+## Preview the output
 
-- Accept domains, URLs, or IP addresses as investigation inputs.
-- Validate and normalize indicators before processing.
-- Query supported threat intelligence sources.
-- Collect reputation and contextual information.
-- Handle API errors and rate limits appropriately.
-- Generate structured results for analyst review.
-- Support future integration with Wazuh.
+From the repo root, run this in PowerShell:
 
-## Planned Threat Intelligence Sources
+```powershell
+py -3.13 .\scripts\extract_email_iocs.py .\sample-logs\synthetic-phishing.eml
+```
 
-- VirusTotal
-- AlienVault Open Threat Exchange (OTX)
-- URLhaus
+The sample should produce three JSON records:
 
-Additional sources may be evaluated as the project develops.
+| Source | Expected domain |
+| --- | --- |
+| `From` | `contoso.example` |
+| `Reply-To` | `account-review.example` |
+| Body link | `signin.account-review.example` |
 
-## Development Approach
+To preview the watchlist match, run the same command with
+`.\sample-logs\synthetic-watchlist-match.eml`. That sample produces a record
+for `vidmemax.com` with `body_url` in `source_fields`.
 
-The project will begin with manual threat intelligence investigations to establish a foundational understanding of indicator analysis.
+## Wazuh validation
 
-Python automation will be introduced incrementally after the manual investigation workflow has been validated.
+I appended the parser output to `C:\WazuhLab\phishing-events.jsonl` on the
+Windows lab VM. The Wazuh agent collected it, and the watchlisted domain
+triggered rule `100210` in Threat Hunting.
 
-Scripts will be developed and tested locally before any integration with the existing Wazuh environment.
+- [Parser-generated alert](../screenshots/07-parser-generated-wazuh-alert.png)
+- [Watchlist rule setup and tests](../detections/README.md)
+- [Phishing IOC investigation](../investigations/02-phishing-ioc-triage.md)
 
-## Security Considerations
+## Threat intelligence enrichment
 
-- Never commit API keys or credentials to GitHub.
-- Store secrets in environment variables or excluded local configuration files.
-- Use synthetic indicators during initial testing.
-- Respect API rate limits and usage restrictions.
-- Avoid submitting private organizational information to public intelligence services.
-- Treat threat intelligence results as supporting evidence rather than definitive proof of malicious activity.
+I reviewed an existing VirusTotal URL report and Microsoft Threat
+Intelligence reporting during manual triage. API-based enrichment is a
+potential extension. Sources to evaluate include VirusTotal, AlienVault
+Open Threat Exchange (OTX), and URLhaus.
 
-## Implementation Status
+## Security considerations
 
-**Status:** Planned.
+- Use synthetic email samples when testing the parser and detection.
+- Store API credentials in environment variables or excluded local config files.
+- Submit only indicators approved for sharing with public intelligence services.
+- Follow each provider's usage limits.
+- Record the source and date of reputation findings so analysts can use them
+  alongside other evidence.
 
-No enrichment scripts have been implemented yet.
+## Implementation status
+
+**Implemented and validated:** Domain extraction, JSON event output, and a
+parser-generated Wazuh alert.
