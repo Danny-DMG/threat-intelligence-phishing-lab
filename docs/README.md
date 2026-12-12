@@ -1,59 +1,34 @@
 # Technical Documentation
 
-This directory contains technical documentation supporting the Threat Intelligence & Phishing Detection Lab.
+This page connects the configuration, testing, and troubleshooting
+procedures used in the Threat Intelligence & Phishing Detection Lab.
 
-## Purpose
+## Guides and evidence
 
-The goal of this directory is to document the implementation, configuration, troubleshooting, and maintenance procedures used throughout the project.
+| Task | Where to start |
+| --- | --- |
+| Understand the VM setup and network | [Lab architecture](../architecture/README.md) |
+| Verify Windows Security event collection | [Windows failed-logon validation](../investigations/01-windows-failed-logon-validation.md) |
+| Install and test the Wazuh rule and CDB watchlist | [Detection setup and testing](../detections/README.md) |
+| Run the Python parser and review its JSON output | [Parser guide](../scripts/README.md) |
+| Choose an email sample or rule test event | [Synthetic samples and test events](../sample-logs/README.md) |
+| Review the manual enrichment and detection findings | [Phishing IOC investigation](../investigations/02-phishing-ioc-triage.md) |
+| Find the screenshots for each milestone | [Evidence index](../screenshots/README.md) |
 
-These documents will help demonstrate an understanding of the technologies involved and provide reproducible instructions for building and maintaining the lab.
+## Troubleshooting checks
 
-## Planned Documentation
+| Symptom | Check |
+| --- | --- |
+| The Windows agent is offline | On the Windows VM, run `Get-Service WazuhSvc`. Check connectivity to the manager on TCP `1514` for events and TCP `1515` for enrollment. |
+| A JSON test event produces no alert | Confirm the agent is watching the intended file. Use `Get-Content C:\WazuhLab\phishing-events.jsonl -Tail 1 \| ConvertFrom-Json` to check the newest record, then compare its `event_type` and `ioc_domain` with the rule. |
+| PowerShell reports a file-sharing error while appending an event | Use `Out-File -Append -Encoding ascii` to append the JSON line while the agent watches the file. |
+| A rule passes in `wazuh-logtest` but the live alert is missing | Confirm the manager was restarted after the rule change. Check `/var/ossec/logs/alerts/alerts.json` for the alert, then verify the time range and filters in Threat Hunting. |
 
-### Lab Setup and Configuration
+## Current scope
 
-- Wazuh manager and agent configuration
-- Sysmon installation and DNS event logging
-- Wazuh log collection and centralized agent configuration
-- Custom decoder and detection rule configuration
-- Python environment setup and dependency management
+The lab validated Windows Security event collection, custom JSON log
+collection, a CDB watchlist rule, and an alert generated from Python parser
+output. The investigation used manual threat intelligence enrichment.
 
-### Threat Intelligence Integration
-
-- Threat intelligence source selection
-- API configuration and authentication
-- Indicator enrichment workflows
-- Data normalization and enrichment output
-- API rate limits and error handling
-
-### Testing and Validation
-
-- Synthetic event generation
-- Detection rule testing with `wazuh-logtest`
-- Real endpoint telemetry validation
-- End-to-end detection testing
-- False-positive analysis and detection tuning
-
-### Troubleshooting and Maintenance
-
-- Common configuration issues
-- Agent connectivity and log collection troubleshooting
-- Detection rule troubleshooting
-- Python script errors and debugging
-- Configuration updates and maintenance procedures
-
-## Documentation Standards
-
-Technical documentation should:
-
-1. Explain the purpose of each configuration or procedure.
-2. Provide clear, reproducible steps.
-3. Include relevant commands and configuration examples.
-4. Explain how to verify successful implementation.
-5. Document troubleshooting steps and known limitations.
-6. Reference supporting screenshots when appropriate.
-7. Avoid exposing credentials, API keys, personal information, or organizational data.
-
-## Documentation Status
-
-Technical guides will be added as the lab is developed, configured, tested, and validated.
+Sysmon-based DNS collection, centralized agent configuration, and
+API-based enrichment are possible extensions.
