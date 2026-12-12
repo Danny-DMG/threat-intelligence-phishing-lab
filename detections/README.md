@@ -37,6 +37,40 @@ After successful testing, rules may be deployed to the lab's Wazuh manager for f
 
 ## Implementation Status
 
-**Status:** Planned.
+**Status:** In Progress.
 
-No custom threat intelligence or phishing detection rules have been implemented yet.
+## Reproduce the phishing watchlist detection
+
+This lab uses Wazuh 4.14.11. Rule `100210` checks the `ioc_domain` field
+in a JSON email observation against the phishing domain watchlist.
+
+1. From the repo root on the Wazuh manager, copy the
+   [watchlist](phishing-domains) and [rule](phishing_watchlist_rules.xml):
+
+   ```bash
+   sudo cp detections/phishing-domains /var/ossec/etc/lists/
+   sudo cp detections/phishing_watchlist_rules.xml /var/ossec/etc/rules/
+   ```
+
+2. In `/var/ossec/etc/ossec.conf`, add this line inside the existing
+   `<ruleset>` block:
+
+   ```xml
+   <list>etc/lists/phishing-domains</list>
+   ```
+
+3. Validate the configuration, restart the manager, and open the rule tester:
+
+   ```bash
+   sudo /var/ossec/bin/wazuh-analysisd -t &&
+     sudo systemctl restart wazuh-manager &&
+     sudo /var/ossec/bin/wazuh-logtest
+   ```
+
+4. Paste each line from the [sample events](../sample-logs/phishing-watchlist-tests.jsonl)
+   into `wazuh-logtest` one at a time. The `vidmemax.com` event should
+   trigger rule `100210` at level 7. The `contoso.example` event should
+   decode as JSON without triggering that rule.
+
+See the [investigation write-up](../investigations/02-phishing-ioc-triage.md)
+for the test results and the live alert from the Windows agent.
