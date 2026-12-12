@@ -1,23 +1,21 @@
-# Investigation 02 · Phishing IOC triage
+## Manual enrichment · Published phishing indicator
 
-## Objective
+I reviewed the existing VirusTotal report for `hxxp://vidmemax[.]com/` as a
+separate example from the synthetic email. Microsoft documented the domain
+as part of Star Blizzard's 2024 spear-phishing infrastructure.
 
-Review the sender, reply address, and link in a synthetic email to identify the domains involved and determine which one to prioritize for manual enrichment.
+| Evidence | Result |
+| --- | --- |
+| Lookup date | December 12, 2026 |
+| VirusTotal URL analysis | December 7, 2026 at 13:04:34 UTC |
+| Vendor flags | 8 of 93 |
+| Example verdicts | Fortinet and Sophos reported Phishing. BitDefender reported Malware. SOCRadar reported Malicious. |
 
-## Synthetic email sample
+**Assessment:** Multiple vendors classified the URL as phishing, consistent
+with Microsoft's historical reporting. I would prioritize a match for
+analyst review and record the analysis date alongside the verdicts.
+Current activity remains unverified.
 
-| Field | Sample value | Domain noted |
-| --- | --- | --- |
-| `From` | `notifications@contoso.example` | `contoso.example` |
-| `Reply-To` | `helpdesk@account-review.example` | `account-review.example` |
-| Link in message | `hxxps://signin[.]account-review[.]example/session` | `account-review.example` |
+[Source: Microsoft Threat Intelligence](https://www.microsoft.com/en-us/security/blog/2023/12/07/star-blizzard-increases-sophistication-and-evasion-in-ongoing-attacks/)
 
-## Initial findings
-
-- The `Reply-To` address and the link share `account-review.example`. The full hostname in the link is `signin.account-review.example`, a subdomain of `account-review.example`.
-- The `From` address uses `contoso.example`. A reply would go to the `Reply-To` address at `account-review.example`, and the link also points to a host under that domain.
-- I would prioritize `account-review.example` and its `signin` subdomain for manual enrichment in an equivalent real case. The domain match connects two elements of the message. Reputation and ownership would require separate evidence.
-
-## Status
-
-Initial domain comparison complete. This case uses synthetic data. Manual enrichment of a publicly documented indicator is the next exercise.
+[View the VirusTotal evidence](../screenshots/04-virustotal-domain-enrichment.png)
