@@ -28,7 +28,7 @@ events for a custom Wazuh watchlist rule.
 | [Windows failed-logon investigation](investigations/01-windows-failed-logon-validation.md) | Baseline check that Windows security events reach Wazuh |
 | [Detection setup and tests](detections/README.md) | Install the rule and watchlist, then test a match and a nonmatch |
 | [Python parser](scripts/extract_email_iocs.py) and [sample logs](sample-logs/) | Reproduce the domain extraction and test the rule with sample events |
-| [Lab architecture](architecture/) | Wazuh manager, Windows endpoint, and lab network |
+| [Lab architecture](architecture/README.md) | Wazuh manager, Windows endpoint, and lab network |
 
 ## Preview the parser output
 
